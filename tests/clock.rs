@@ -137,6 +137,23 @@ fn panic_inside_freeze_restores_state() {
 }
 
 #[test]
+fn panic_inside_nested_override_restores_outer_mode() {
+    let outer = ts();
+    let inner = ts2();
+    let result = catch_unwind(AssertUnwindSafe(|| {
+        freeze(outer, || {
+            let inner_result = catch_unwind(AssertUnwindSafe(|| freeze(inner, boom)));
+            assert!(inner_result.is_err());
+            assert_eq!(now(), outer);
+            assert!(is_frozen());
+        });
+    }));
+    assert!(result.is_ok());
+    assert!(!is_frozen());
+    assert_ne!(now(), outer);
+}
+
+#[test]
 fn panic_inside_travel_restores_state() {
     let result = catch_unwind(AssertUnwindSafe(|| travel(Duration::days(10), boom)));
     assert!(result.is_err());
@@ -208,6 +225,10 @@ fn fixed_clock_advance_overflow_leaves_instant_unchanged() {
     let mut clock = FixedClock::new(DateTime::<Utc>::MAX_UTC);
     clock.advance(Duration::days(1));
     assert_eq!(clock.now(), DateTime::<Utc>::MAX_UTC);
+
+    let mut clock = FixedClock::new(DateTime::<Utc>::MIN_UTC);
+    clock.advance(Duration::days(-1));
+    assert_eq!(clock.now(), DateTime::<Utc>::MIN_UTC);
 }
 
 #[test]

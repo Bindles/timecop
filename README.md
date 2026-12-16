@@ -67,7 +67,8 @@ assert_eq!(Clock::now(&clock), clock.now());
 
 - Overrides are thread-local. Other threads see real time unless they set their
   own override. A panic inside `f` still restores the previous state through a
-  guard's `Drop`.
+  guard's `Drop`, including when an inner `freeze`/`travel` panics inside an
+  outer one: the outer mode resumes until its closure returns.
 - `freeze` pins `now()` to the exact instant. `travel` computes
   `Utc::now() + by` from the real system clock, not from an outer frozen or
   travelled mode, saturating at the chrono range with no panic.
@@ -97,6 +98,10 @@ cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all-features
 ```
+
+The suite covers freeze/travel, nesting and panic unwinding, thread isolation,
+chrono overflow saturation, fixed clocks, system clock behavior and all mode
+checks.
 
 ## License
 
