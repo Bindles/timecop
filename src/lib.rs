@@ -34,6 +34,7 @@
 //!   overflow `DateTime<Utc>`. `travel` saturates at the chrono range instead
 //!   of panicking.
 #![forbid(unsafe_code)]
+#![warn(missing_docs)]
 
 use std::cell::RefCell;
 
